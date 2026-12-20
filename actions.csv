@@ -1,4 +1,4 @@
-#JoyVerse actions,patch=4.10.3,date=2026-11-24
+#JoyVerse actions,patch=4.10.3,date=2026-12-20
 In-game heading,In-game name,Button / Axis,Description,Game ID,Actionmap,Colour category,Short map name,Other names,Status,Keyboard
 Vehicles - Seats and Operator Modes,Look behind,Button,Swings your view to look behind you while held.,v_view_look_behind,seat_general,CAMERA/VIEW,,,,comma
 Vehicles - Seats and Operator Modes,Toggle Mining Operator Mode,Button,"Switches Mining operator mode on, or back to the previous mode.",v_toggle_mining_mode,seat_general,MINING,,,,
@@ -32,15 +32,15 @@ Vehicles - Cockpit,Self Destruct,Button,Starts (or cancels) the self-destruct co
 Vehicles - Cockpit,Increase Cooler Rate,Button,"Raises cooler output so the ship sheds heat faster, at the cost of power.",v_cooler_throttle_up,spaceship_general,SHIP SYSTEMS,,,,
 Vehicles - Cockpit,Decrease Cooler Rate,Button,"Lowers cooler output, saving power but letting heat build up.",v_cooler_throttle_down,spaceship_general,SHIP SYSTEMS,,,,
 Vehicles - Cockpit,Flight / Systems Ready,Button,"Powers the ship up and gets it ready to fly (engines, systems, power) in one step.",v_flightready,spaceship_general | vehicle_general,SHIP SYSTEMS,,FLIGHT READY | SYSTEMS READY,,ralt+r
-Vehicles - Cockpit,Open/Close Doors (Toggle),Button,"Opens all doors if closed, closes them if open.",v_toggle_all_doors,spaceship_general | vehicle_general,SHIP SYSTEMS,,TOGGLE ALL DOORS,,
-Vehicles - Cockpit,Open All Doors,Button,Opens every door on the ship.,v_open_all_doors,spaceship_general | vehicle_general,SHIP SYSTEMS,,,,
-Vehicles - Cockpit,Close All Doors,Button,Closes every door on the ship.,v_close_all_doors,spaceship_general | vehicle_general,SHIP SYSTEMS,,,,
-Vehicles - Cockpit,Lock/Unlock Doors (Toggle),Button,"Locks all doors if unlocked, unlocks them if locked.",v_toggle_all_doorlocks,spaceship_general | vehicle_general,SHIP SYSTEMS,,TOGGLE DOOR LOCKS,,
-Vehicles - Cockpit,Lock All Doors,Button,Locks every door so nobody else can open them.,v_lock_all_doors,spaceship_general | vehicle_general,SHIP SYSTEMS,,LOCK DOORS,,
-Vehicles - Cockpit,Unlock All Doors,Button,Unlocks every door on the ship.,v_unlock_all_doors,spaceship_general | vehicle_general,SHIP SYSTEMS,,UNLOCK DOORS,,
-Vehicles - Cockpit,Port Lock Toggle All,Button,Locks or unlocks all component ports in one go.,v_toggle_all_portlocks,spaceship_general | vehicle_general,SHIP SYSTEMS,,,,ralt+K
-Vehicles - Cockpit,Port Lock All,Button,Locks all component ports so other players can't remove your ship parts.,v_lock_all_ports,spaceship_general | vehicle_general,SHIP SYSTEMS,,LOCK PORTS | LOCK ALL PORTS,,
-Vehicles - Cockpit,Port Unlock All,Button,Unlocks all component ports so parts can be removed or swapped.,v_unlock_all_ports,spaceship_general | vehicle_general,SHIP SYSTEMS,,UNLOCK PORTS | UNLOCK ALL PORTS,,
+Vehicles - Cockpit,Open/Close Doors (Toggle),Button,"Opens all doors if closed, closes them if open.",v_toggle_all_doors,seat_general,SHIP SYSTEMS,,TOGGLE ALL DOORS,,
+Vehicles - Cockpit,Open All Doors,Button,Opens every door on the ship.,v_open_all_doors,seat_general,SHIP SYSTEMS,,,,
+Vehicles - Cockpit,Close All Doors,Button,Closes every door on the ship.,v_close_all_doors,seat_general,SHIP SYSTEMS,,,,
+Vehicles - Cockpit,Lock/Unlock Doors (Toggle),Button,"Locks all doors if unlocked, unlocks them if locked.",v_toggle_all_doorlocks,seat_general,SHIP SYSTEMS,,TOGGLE DOOR LOCKS,,
+Vehicles - Cockpit,Lock All Doors,Button,Locks every door so nobody else can open them.,v_lock_all_doors,seat_general,SHIP SYSTEMS,,LOCK DOORS,,
+Vehicles - Cockpit,Unlock All Doors,Button,Unlocks every door on the ship.,v_unlock_all_doors,seat_general,SHIP SYSTEMS,,UNLOCK DOORS,,
+Vehicles - Cockpit,Port Lock Toggle All,Button,Locks or unlocks all component ports in one go.,v_toggle_all_portlocks,seat_general,SHIP SYSTEMS,,,,ralt+K
+Vehicles - Cockpit,Port Lock All,Button,Locks all component ports so other players can't remove your ship parts.,v_lock_all_ports,seat_general,SHIP SYSTEMS,,LOCK PORTS | LOCK ALL PORTS,,
+Vehicles - Cockpit,Port Unlock All,Button,Unlocks all component ports so parts can be removed or swapped.,v_unlock_all_ports,seat_general,SHIP SYSTEMS,,UNLOCK PORTS | UNLOCK ALL PORTS,,
 Vehicles - Multi Function Displays (MFDs),MFD - Cycle Page - Forwards (Short Press),Button,Goes to the next page on the selected MFD screen (tap).,v_mfd_interact_cycle_forwards_short,vehicle_mfd,SHIP SYSTEMS,,MFD - Cycle Page - Forwards | MFD NEXT,,lalt+e
 Vehicles - Multi Function Displays (MFDs),MFD - Cycle Page - Forwards (Long Press),Button,Goes to the next page on the selected MFD screen (hold).,v_mfd_interact_cycle_forwards_long,vehicle_mfd,SHIP SYSTEMS,,MFD - Cycle Page - Forwards,,
 Vehicles - Multi Function Displays (MFDs),MFD - Cycle Page - Backwards (Short Press),Button,Goes to the previous page on the selected MFD screen (tap).,v_mfd_interact_cycle_backwards_short,vehicle_mfd,SHIP SYSTEMS,,MFD - Cycle Page - Backwards | MFD PREV,,lalt+q
@@ -323,8 +323,8 @@ Turret Movement,Turret Yaw,Axis,Axis: aims the turret left and right.,turret_yaw
 Turret Movement,Yaw left,Button,Aims the turret left while held.,turret_yaw_left,turret_movement,TURRET,,Turret Yaw Left,heading inferred,
 Turret Movement,Yaw right,Button,Aims the turret right while held.,turret_yaw_right,turret_movement,TURRET,,Turret Yaw Right,heading inferred,
 Turret Movement,"Toggle Turret Mouse Movement (VJoy, FPS style)",Button,Enables / Disables relative mouse mode for turrets,turret_toggle_mouse_mode,turret_movement,TURRET,,,,q
-Turret Movement,Next Remote Turret,Button,Moves you to the next remote turret on the ship without leaving the seat.,turret_remote_cycle_next,turret_movement,TURRET,,,,d
-Turret Movement,Previous Remote Turret,Button,Moves you to the previous remote turret on the ship without leaving the seat.,turret_remote_cycle_prev,turret_movement,TURRET,,,,a
+Turret Movement,Next Remote Turret,Button,Moves you to the next remote turret on the ship without leaving the seat.,turret_remote_cycle_next,turret_advanced,TURRET,,,,d
+Turret Movement,Previous Remote Turret,Button,Moves you to the previous remote turret on the ship without leaving the seat.,turret_remote_cycle_prev,turret_advanced,TURRET,,,,a
 Turret Advanced,Change Turret Position,Button,Jumps to the next remote turret.,turret_change_position,turret_advanced,TURRET,,Next Remote Turret,,s
 Turret Advanced,Turret E.S.P. Toggle On / Off,Button,Turret aim assist (E.S.P.) on/off.,turret_esp_toggle,turret_advanced,TURRET,,,,
 Turret Advanced,Turret E.S.P. - Enable Temporarily (Hold),Button,Turret aim assist only while held.,turret_esp_hold,turret_advanced,TURRET,,Turret E.S.P. - Enable Temporarily,,
