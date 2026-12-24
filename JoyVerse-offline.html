@@ -175,7 +175,7 @@ body.shpick #map{cursor:crosshair}body.shpick .slot.shpt{outline:none}body.shpic
 </head>
 <body>
 <header>
-  <h1 title="JoyVerse v0.9.67 alpha – built 24 Dec 1756"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.67 <span class="stage">alpha</span></small></h1>
+  <h1 title="JoyVerse v0.9.68 alpha – built 24 Dec 2326"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.68 <span class="stage">alpha</span></small></h1>
   <div class="tabs" id="pagetabs"></div><button id="padd2" class="ico" title="Add a page">+</button>
   <span class="chip bad" id="dups" hidden></span><span class="chip warn" id="issues" hidden></span><button class="chip warn" id="offctl" hidden></button><span class="chip good" id="allok" hidden>✓ All good</span><button class="chip warn" id="rebuildchip" hidden title="You changed how the game file reads (modifier, shift step, VIRPIL profile or device). Rebuild the map from your game file to bring it in.">↻ Rebuild map</button>
   <span class="sp"></span>
@@ -939,7 +939,7 @@ let USE={};
 let DUPN=0,ISSN=0,OFFN=0;function okChip(){const c=$('#allok');if(c)c.hidden=!!(DUPN||ISSN||OFFN);rebuildChip()}
 // lines whose number isn't one of their control's numbers – one click adds them all
 function offCtlList(){const out=[];for(const pg of allPages())for(const s of data[pg]){if(s.hidden||s.custom||isAxis(s))continue;const cn=ctlNums(s);if(!cn.length)continue;
-  s.lines.forEach((l,i)=>{if(!l.num)return;const off=lineInputs(s,l).filter(n=>!cn.includes(n));if(off.length)out.push({pg,s,i,off})})}return out}
+  s.lines.forEach((l,i)=>{if(!l.num)return;const sx=shiftExtra(s),off=lineInputs(s,l).filter(n=>!cn.includes(n)&&!sx.includes(n));if(off.length)out.push({pg,s,i,off})})}return out}
 function markOffCtl(){const b=$('#offctl');if(!b)return;const L=offCtlList();OFFN=L.length;b.hidden=!OFFN;
   b.textContent=`⚠ ${OFFN} number${OFFN>1?'s':''} not on ${OFFN>1?'their':'its'} control`;b.title='A line uses a number its control doesn’t have – click to add them to their controls';
   b.onclick=()=>{const L=offCtlList();const names=L.slice(0,8).map(x=>`(${x.off.join(', ')}) on ${labelName(x.s)}`).join('\n');
@@ -975,7 +975,7 @@ function describe(x){const s=data[x.page].find(z=>z.id===x.id);if(!s)return '?';
 function addToCtl(s,n){if(typeof n!=='number'||!Array.isArray(s.ctl))return;const c=ctlNums(s);if(!c.includes(n))s.ctl=[...c,n]}
 function fixImportedCtl(){for(const pg of allPages())for(const s of data[pg]){if(s.custom||isAxis(s)||!Array.isArray(s.ctl)||!s.ctl.length)continue;
   for(const l of s.lines)if(l.gid||/\[M\]/.test(l.mod||''))for(const n of parseNums(l.num))addToCtl(s,n)}}
-function offCtlNote(s,l,i){const cn=ctlNums(s);if(!cn.length||!l.num)return '';const off=lineInputs(s,l).filter(n=>!cn.includes(n));
+function offCtlNote(s,l,i){const cn=allNums(s);if(!cn.length||!l.num)return '';const off=lineInputs(s,l).filter(n=>!cn.includes(n));
   return off.length?`<div class="dupmsg">(${off.map(fmtN).join(', ')}) isn't one of this control's numbers. <a data-addctl="${i}">Add it to the control</a> or pick from the list.</div>`:''}
 function nameNote(l){const a=(l.act||'').trim();if(!a)return '';const r=resolveScored(a);if(!r.ids.length&&GAME_EXTRA_SET.has(a.toUpperCase()))return `<div class="dupmsg" style="color:var(--dim)">Star Citizen action, but it isn't in your game file yet, so the game check and export can't place it. Bind it once in-game, export your controls, then load that file here.</div>`;
   if(!r.ids.length)return `<div class="dupmsg" style="color:#f6c35b">Not a Star Citizen action name – the game check and export can't use it. Pick a name from the list.</div>`;
@@ -1008,8 +1008,10 @@ function ctlDupHtml(s){const d=deviceOf(s),msgs=[];for(const n of ctlNums(s)){co
 function dupHtml(s,i){const r=lineDups(s,i);if(!r.length)return '';return '<div class="dupmsg">'+r.map(([n,o])=>`⚠ (${fmtN(n)}) is also used by `+o.map(x=>`<a data-page="${x.page}" data-id="${x.id}">${esc(describe(x))}</a>`).join(', ')).join('<br>')+'</div>'}
 function usedOn(d){return Object.keys(USE).filter(k=>k.startsWith(d+'|')).map(k=>+k.split('|')[1]).filter(n=>!isNaN(n))}
 function freeNums(d){const used=new Set(usedOn(d));const max=Math.max(64,...used)+8;const f=[];for(let n=1;n<=max;n++)if(!used.has(n))f.push(n);return f}
-function fillNums(s){const d=deviceOf(s);const max=Math.max(64,...usedOn(d))+8;const cn=ctlNums(s);const inLabel=new Set(s.lines.flatMap(l=>lineInputs(s,l)));
-  let h=cn.map(n=>`<option value="(${fmtN(n)})">${inLabel.has(n)?'on this control – in use':'on this control – free'}</option>`).join('');if(cn.length){$('#nums').innerHTML=h;return}if(!isAxis(s))
+function fillNums(s){const d=deviceOf(s);const max=Math.max(64,...usedOn(d))+8;const cn=allNums(s);const inLabel=new Set(s.lines.flatMap(l=>lineInputs(s,l)));
+  // a filled number box only lists options whose number or text contains what's in it, so a button and its shifted number name each other
+  const sh=n=>shiftOf(d,n),pair=n=>{const b=cn.find(x=>x!==n&&sh(x)===n),m=sh(n);return b!=null?`(${b}) with shift`:m!=null&&cn.includes(m)?`(${m}) with shift held`:'on this control'};
+  let h=cn.map(n=>`<option value="(${fmtN(n)})">${pair(n)} – ${inLabel.has(n)?'in use':'free'}</option>`).join('');if(cn.length){$('#nums').innerHTML=h;return}if(!isAxis(s))
   for(let n=1;n<=max;n++){const u=USE[d+'|'+n];h+=`<option value="(${n})">${u?'used: '+esc(describe(u[0])):'free'}</option>`}
   if(isAxis(s))for(const ax of ['x','y','z','rotx','roty','rotz','slider1','slider2']){const u=USE[d+'|'+ax];h+=`<option value="(${fmtN(ax)})">axis ${fmtN(ax)} – ${u?'used: '+esc(describe(u[0])):'free'}</option>`}$('#nums').innerHTML=h}
 let dupIdx=0;
@@ -1157,12 +1159,17 @@ function parseLayout(xml){
   const products={};doc.querySelectorAll('options[type="joystick"]').forEach(o=>{const i=+o.getAttribute('instance'),p=(o.getAttribute('Product')||'').replace(/\{[^}]*\}/g,'').trim();if(i&&p)products[i]=p});
   return {profile:doc.querySelector('ActionMaps').getAttribute('profileName')||'',binds:dedup,axes,products,kbd}}
 
-// the number an [M] line with no number of its own sends: the VIRPIL profile's shifted number for the button, else the button's number + the device's step, else the control's spare number
-function shiftedNums(dev,s,base){const D=(data.devices||[]).find(x=>x.code===dev)||{},so=D.shiftOff;
-  if(!D.modKey&&!isAxis(s)&&base&&base.length){
-    const vm=D.vpc&&base.length===1?Object.entries(D.vpc.map).find(([L,[P,S]])=>P===base[0]&&S===1):null;if(vm)return [+vm[0]];
-    if(so&&base.every(n=>typeof n==='number'))return base.map(n=>n+so)}
+// the number a button sends with the shift held: from the device's VIRPIL profile, else its number + the device's step; null when neither says
+function shiftOf(dev,n){const D=(data.devices||[]).find(x=>x.code===dev);if(!D||D.modKey||typeof n!=='number')return null;
+  const vm=D.vpc?Object.entries(D.vpc.map).find(([L,[P,S]])=>P===n&&S===1):null;return vm?+vm[0]:D.shiftOff?n+D.shiftOff:null}
+// the number an [M] line with no number of its own sends: the button's shifted number, else the control's spare number
+function shiftedNums(dev,s,base){
+  if(!isAxis(s)&&base&&base.length){const m=base.map(n=>shiftOf(dev,n));if(m.every(n=>n!=null)&&(base.length===1||!((data.devices||[]).find(x=>x.code===dev)||{}).vpc))return m}
   const mf=mFree(s);return mf?[mf]:null}
+// shifted numbers this control sends that aren't in its own list – worked out, never saved, so they follow the profile or step
+function shiftExtra(s){if(!s||isAxis(s)||s.custom)return [];const d=deviceOf(s),own=ctlNums(s),D=(data.devices||[]).find(x=>x.code===d)||{},so=D.vpc?0:D.shiftOff||0;
+  return [...new Set(own.filter(n=>!(so&&own.includes(n-so))).map(n=>shiftOf(d,n)).filter(n=>n!=null&&!own.includes(n)))]}
+const allNums=s=>[...ctlNums(s),...shiftExtra(s)];
 // map lines with their effective number: unnumbered lines inherit from the line above
 // ([M] lines inherit only from an earlier [M]-numbered line)
 function mapEntries(dev,opts){const out=[];const mk=devModKey(dev);
@@ -2630,7 +2637,7 @@ function renderSide(){markPanelTabs();
   if(!s){side.innerHTML=`<h2>Edit assignments</h2><button id="tourbtn" style="margin:4px 0 10px">▶ Getting-started walkthrough</button><div class="empty">Click any label on the map to change what that button does. Changes save automatically in this browser.<br><br>
   Your edits save automatically on this PC, in this browser. To keep a copy or move it to another PC or browser, use <b>Map file → Save map file</b> here and <b>Open map file</b> there. <b>Map file → Save map file</b> keeps a copy as a .json file; <b>Map file → Export page as PNG</b> gives you a full-size sheet to print or put next to your rig.<br><br>
   <b>Game check</b> compares your map with a keybinding export from Star Citizen.<br><br>Click a colour or mode in the legend at the bottom of the map to show only those actions (click more to add them, <b>Show all</b> to clear). Click the legend’s heading (or <b>Legend</b>) to rename categories, change colours or add new ones.<br><br>Tick <b>Show free slots</b> to outline button numbers that have nothing bound yet. <b>+ Label</b> lets you place an extra label anywhere.<br><br>
-  <b>Moving things:</b> drag an icon to move that control with its labels, a heading or label to move just that (a push line stays where it is – drag its dots), <kbd>Alt</kbd>+drag an icon for just the icon. Click an icon to show its group’s red <b>Move group</b> tab and line dots. <kbd>Alt</kbd>+drag a picture to move just that picture of a device with its controls. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.<br><br>Button numbers are checked per device. If two controls on the same stick or panel share a number, they turn red, and the ⚠ button at the top steps through each one.<br><br><b>View mode</b> (or press <kbd>V</kbd>) hides everything except the map. Pick <b>Left</b>, <b>Right</b>, <b>Panel #2</b> or <b>Panel #1</b> in its floating bar to show just that device (keys <kbd>1</kbd>–<kbd>6</kbd>, or ← → to step through), <kbd>Esc</kbd> to come back. Its <b>Find action</b> box (<kbd>Ctrl</kbd>+<kbd>F</kbd>) and the legend filter work there too.<br><br>Shortcuts: <kbd>Esc</kbd> close · <kbd>Ctrl</kbd>+scroll to zoom</div><div class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">JoyVerse v0.9.67 alpha · © 2026 matmann · All rights reserved – free for personal use.<br>A fan project, not affiliated with Cloud Imperium Games, VIRPIL or VKB. Star Citizen is a trademark of Cloud Imperium Rights LLC; device names, pictures and logos belong to their owners.</div>`;return}
+  <b>Moving things:</b> drag an icon to move that control with its labels, a heading or label to move just that (a push line stays where it is – drag its dots), <kbd>Alt</kbd>+drag an icon for just the icon. Click an icon to show its group’s red <b>Move group</b> tab and line dots. <kbd>Alt</kbd>+drag a picture to move just that picture of a device with its controls. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.<br><br>Button numbers are checked per device. If two controls on the same stick or panel share a number, they turn red, and the ⚠ button at the top steps through each one.<br><br><b>View mode</b> (or press <kbd>V</kbd>) hides everything except the map. Pick <b>Left</b>, <b>Right</b>, <b>Panel #2</b> or <b>Panel #1</b> in its floating bar to show just that device (keys <kbd>1</kbd>–<kbd>6</kbd>, or ← → to step through), <kbd>Esc</kbd> to come back. Its <b>Find action</b> box (<kbd>Ctrl</kbd>+<kbd>F</kbd>) and the legend filter work there too.<br><br>Shortcuts: <kbd>Esc</kbd> close · <kbd>Ctrl</kbd>+scroll to zoom</div><div class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">JoyVerse v0.9.68 alpha · © 2026 matmann · All rights reserved – free for personal use.<br>A fan project, not affiliated with Cloud Imperium Games, VIRPIL or VKB. Star Citizen is a trademark of Cloud Imperium Rights LLC; device names, pictures and logos belong to their owners.</div>`;return}
   side.innerHTML=`<div class="phead"><h2>Button assignment</h2><button class="ico ptour" data-tour="label" title="Show me around this panel">?</button></div><input id="lname" class="lname" value="${esc(labelName(s))}" title="Click to rename this label"><div class="ldev"><span>Device</span><select id="ldev">${Object.entries(DEVNAME).map(([c,n])=>`<option value="${esc(c)}"${c===deviceOf(s)?' selected':''}>${esc(n)}</option>`).join('')}</select></div><input id="lsub" class="lsub" value="${esc(s.sub??(s.custom?'Custom label':cleanGroup(s.group)))}" title="Click to edit this sub-heading (only shown here)">${grpOf(s.id)&&(grpOf(s.id).g.mode!=='psd'||(grpOf(s.id).g.heads||[]).length)?`<label class="ldev"><span>Control name</span><input id="lgname" value="${esc(grpOf(s.id).g.mode==='psd'?grpOf(s.id).g.heads[0].t:grpOf(s.id).g.name)}" title="The heading printed on the sheet next to this control"></label>`:''}
   <div class="row lbl" id="lhdr"><span style="width:62px">${isAxis(s)?'Axis':'Button #'}</span><span style="width:74px">Modifier</span><span>Action</span></div>
   ${s.lines.map((l,i)=>`<div class="line">
@@ -2645,8 +2652,8 @@ function renderSide(){markPanelTabs();
   <div class="row" id="lctlrow"><span class="lbl" style="align-self:center">Control</span><div class="tabs"><button id="kbtn" class="${isAxis(s)?'':'on'}">Button</button><button id="kaxis" class="${isAxis(s)?'on':''}">Axis</button></div>
   <span class="hint" style="align-self:center">${isAxis(s)?'Shows axes only (X Y Z RX RY RZ S1 S2)':'Shows button numbers only'}</span></div>
   <div class="ctlbox"><div class="lbl">Numbers on this control</div>
-   <div class="row" style="flex-wrap:nowrap"><input id="ctlnums" style="flex:1" value="${esc(ctlNums(s).map(fmtN).join(', '))}" placeholder="${isAxis(s)?'e.g. X, Y':'e.g. 8, 43'}">${Array.isArray(s.ctl)?'<button id="ctlauto" title="Go back to working it out from the label">Auto</button>':''}</div>
-   <div class="hint">These stay with the control even when lines are deleted, and new lines can only use them. Every ${isAxis(s)?'axis':'button number'} this control can send, e.g. its normal and [M] numbers. Ranges like 32-33 work.</div>${ctlDupHtml(s)}</div>
+   <div class="row" style="flex-wrap:nowrap"><input id="ctlnums" style="flex:1" value="${esc(allNums(s).map(fmtN).join(', '))}" placeholder="${isAxis(s)?'e.g. X, Y':'e.g. 8, 43'}">${Array.isArray(s.ctl)?'<button id="ctlauto" title="Go back to working it out from the label">Auto</button>':''}</div>
+   <div class="hint">These stay with the control even when lines are deleted, and new lines can only use them. Every ${isAxis(s)?'axis':'button number'} this control can send, e.g. its normal and [M] numbers. Ranges like 32-33 work.${shiftExtra(s).length?` <b>${shiftExtra(s).join(', ')}</b> with your shift held – from your ${(data.devices||[]).find(x=>x.code===deviceOf(s))?.vpc?'VIRPIL profile':'shift step'}.`:''}</div>${ctlDupHtml(s)}</div>
   <div class="row" id="lboxrow"><span class="lbl" style="align-self:center">Box</span>${s.box?'<button id="boxunlock">Unlock size</button><button id="boxrefit">Re-fit to text</button>':'<button id="boxlock">Lock size</button>'}<button id="boxall" title="Lock the box of every label on this page at its current size">Lock all on page</button></div>
   <div class="hint">${s.box?'Size is locked: text shrinks to fit. Drag the red corner on the map to resize.':'Lock the box so text shrinks to fit instead of spreading out.'}</div>
   <div class="row"><span class="lbl" style="align-self:center">Columns</span><div class="tabs">${[1,2,3].map(n=>`<button data-cols="${n}" class="${(s.cols||1)===n?'on':''}">${n}</button>`).join('')}</div>
@@ -2665,7 +2672,7 @@ function renderSide(){markPanelTabs();
   side.querySelectorAll('[data-keepname]').forEach(b=>b.onclick=()=>{const l=s.lines[+b.dataset.keepname];const nm=l.short;const n=keepName(l);
     toast(`“${nm}” is now your name for this action – on every label${n>1?' ('+n+' here)':''} and in your future maps`);renderAll();select(s.id)});
   side.querySelectorAll('input[data-k=num]').forEach(inp=>inp.addEventListener('change',()=>{const v=normNum(inp.value);if(v!==inp.value){inp.value=v;s.lines[inp.dataset.i].num=v}changed(s)}));
-  side.querySelectorAll('[data-free]').forEach(b=>b.onclick=()=>{const l=s.lines[+b.dataset.free];{const cn=ctlNums(s),used=new Set(s.lines.flatMap(x=>lineInputs(s,x)));const n=cn.find(n=>!used.has(n));if(cn.length){if(n===undefined)return toast('Every number on this control is already used');l.num='('+fmtN(n)+')';changed(s);return}}if(isAxis(s)){const d=deviceOf(s);const ax=['x','y','z','rotx','roty','rotz','slider1','slider2'].find(a=>!USE[d+'|'+a]);if(!ax)return toast('No free axes on this device');l.num='('+fmtN(ax)+')'}else l.num='('+freeNums(deviceOf(s))[0]+')';changed(s)});
+  side.querySelectorAll('[data-free]').forEach(b=>b.onclick=()=>{const l=s.lines[+b.dataset.free];{const cn=/\[M\]/.test(l.mod||'')?[...shiftExtra(s),...ctlNums(s)]:ctlNums(s),used=new Set(s.lines.flatMap(x=>lineInputs(s,x)));const n=cn.find(n=>!used.has(n));if(cn.length){if(n===undefined)return toast('Every number on this control is already used');l.num='('+fmtN(n)+')';changed(s);return}}if(isAxis(s)){const d=deviceOf(s);const ax=['x','y','z','rotx','roty','rotz','slider1','slider2'].find(a=>!USE[d+'|'+a]);if(!ax)return toast('No free axes on this device');l.num='('+fmtN(ax)+')'}else l.num='('+freeNums(deviceOf(s))[0]+')';changed(s)});
   side.querySelectorAll('input[data-nogame]').forEach(cb=>cb.onchange=()=>{s.lines[+cb.dataset.nogame].nogame=cb.checked?1:0;changed(s)});
   side.querySelectorAll('input[data-also]').forEach(cb=>cb.onchange=()=>{const i=+cb.dataset.also;s.lines[i].also=[...side.querySelectorAll(`input[data-also="${i}"]:checked`)].map(x=>x.value);save();toast(cb.checked?'Will also bind '+cb.parentElement.textContent.trim():'Removed '+cb.parentElement.textContent.trim())});
   side.querySelectorAll('.dupmsg a[data-page]').forEach(a=>a.onclick=()=>goTo(a.dataset.page,a.dataset.id));
@@ -2695,7 +2702,7 @@ function renderSide(){markPanelTabs();
   $('#lname').oninput=e=>{s.name=e.target.value.trim();save()};$('#lname').onchange=()=>{if(!s.name)delete s.name;renderSide()};
   side.querySelectorAll('[data-gname]').forEach(a=>a.onclick=()=>{const line=a.closest('.line');const i=[...side.querySelectorAll('.line')].indexOf(line);if(i<0)return;s.lines[i].act=a.dataset.gname;const c=ACTCAT[a.dataset.gname];if(c&&CATS[c])s.lines[i].cat=c;changed(s)});
   side.querySelectorAll('[data-addctl]').forEach(a=>a.onclick=()=>{const l=s.lines[+a.dataset.addctl];s.ctl=[...ctlNums(s),...lineInputs(s,l).filter(n=>!ctlNums(s).includes(n))];changed(s)});
-  $('#ctlnums').onchange=e=>{const v=e.target.value.trim();s.ctl=v?(isAxis(s)?parseAxes(v):parseNums(v)):[];changed(s)};
+  $('#ctlnums').onchange=e=>{const v=e.target.value.trim(),sx=shiftExtra(s);s.ctl=v?(isAxis(s)?parseAxes(v):parseNums(v).filter(n=>!sx.includes(n))):[];changed(s)};
   if($('#ctlauto'))$('#ctlauto').onclick=()=>{delete s.ctl;changed(s)};
   if($('#boxlock'))$('#boxlock').onclick=()=>{lockBox(s);changed(s)};
   if($('#boxunlock'))$('#boxunlock').onclick=()=>{delete s.box;changed(s)};
@@ -3282,7 +3289,7 @@ function padHit(g,h){
   const L=data['L:'+d.code]||[];
   const toks=z=>new Set([...ctlNums(z).map(v=>String(v).toUpperCase()),...z.lines.flatMap(l=>String(l.num||'').toUpperCase().split(/[^A-Z0-9]+/))]);
   const s=h.ax?L.find(z=>!z.hidden&&isAxis(z)&&toks(z).has(h.ax))
-    :L.find(z=>!z.hidden&&!z.custom&&ctlNums(z).includes(h.n))||L.find(z=>!z.hidden&&z.lines.some(l=>numsOf(l.num).includes(h.n)));
+    :L.find(z=>!z.hidden&&!z.custom&&ctlNums(z).includes(h.n))||L.find(z=>!z.hidden&&shiftExtra(z).includes(h.n))||L.find(z=>!z.hidden&&z.lines.some(l=>numsOf(l.num).includes(h.n)));
   const what=h.ax?'axis '+h.ax:'button '+h.n;
   if(!s){toast(`${d.name}: ${what} – no label has it yet`);return}
   const pg=(data.pages||[]).find(p=>p.slots.includes(d.code));if(pg&&pg.id!==page){page=pg.id;renderAll()}
