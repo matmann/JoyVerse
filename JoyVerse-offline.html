@@ -175,7 +175,7 @@ body.shpick #map{cursor:crosshair}body.shpick .slot.shpt{outline:none}body.shpic
 </head>
 <body>
 <header>
-  <h1 title="JoyVerse v0.9.67 alpha – built 20 Dec 1622"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.67 <span class="stage">alpha</span></small></h1>
+  <h1 title="JoyVerse v0.9.67 alpha – built 24 Dec 1756"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.67 <span class="stage">alpha</span></small></h1>
   <div class="tabs" id="pagetabs"></div><button id="padd2" class="ico" title="Add a page">+</button>
   <span class="chip bad" id="dups" hidden></span><span class="chip warn" id="issues" hidden></span><button class="chip warn" id="offctl" hidden></button><span class="chip good" id="allok" hidden>✓ All good</span><button class="chip warn" id="rebuildchip" hidden title="You changed how the game file reads (modifier, shift step, VIRPIL profile or device). Rebuild the map from your game file to bring it in.">↻ Rebuild map</button>
   <span class="sp"></span>
@@ -927,7 +927,8 @@ const KEYN={lalt:'LAlt',ralt:'RAlt',lctrl:'LCtrl',rctrl:'RCtrl',lshift:'LShift',
 function niceKey(k){return String(k||'').split(' / ')[0].split('+').map(p=>{p=p.trim().toLowerCase();if(KEYN[p])return KEYN[p];if(p.startsWith('np_'))return 'Num'+p.slice(3).replace('add','+').replace('subtract','-').replace('multiply','*').replace('divide','/');return p.toUpperCase()}).join('+')}
 function kbOf(id){if(!id)return '';const g=data.game;if(g&&g.kbd&&id in g.kbd)return g.kbd[id];const e=(data.actions||{})[id];if(e&&e.kbd!=null&&e.kbd!=='')return e.kbd;return (BASE&&BASE.kbd&&BASE.kbd[id])||''}
 function shownNum(s,l){if(!l.num){const eb=effBase(s);if(eb&&!isAxis(s)&&l===s.lines[0]&&!s.lines.some(x=>parseNums(x.num).length))return '('+eb+')';
-  if(/\[M\]/.test(l.mod||'')&&l===s.lines.find(x=>/\[M\]/.test(x.mod||''))&&!s.lines.some(x=>/\[M\]/.test(x.mod||'')&&parseNums(x.num).length)){const mf=mFree(s);if(mf)return '('+mf+')'}return ''}if(isAxis(s)){const a=parseAxes(l.num);return a.length?'('+a.map(fmtN).join('/')+')':''}
+  if(/\[M\]/.test(l.mod||'')&&l===s.lines.find(x=>/\[M\]/.test(x.mod||''))&&!s.lines.some(x=>/\[M\]/.test(x.mod||'')&&parseNums(x.num).length)){let base=effBase(s)?[effBase(s)]:null;for(const x of s.lines){if(x===l)break;const n=lineInputs(s,x);if(n.length)base=n}
+    const m=shiftedNums(deviceOf(s),s,base);if(m)return '('+m.map(fmtN).join(', ')+')'}return ''}if(isAxis(s)){const a=parseAxes(l.num);return a.length?'('+a.map(fmtN).join('/')+')':''}
   return parseNums(l.num).length||!parseAxes(l.num).length?l.num:''}
 const AXLBL={x:'X',y:'Y',z:'Z',rotx:'RX',roty:'RY',rotz:'RZ',slider1:'S1',slider2:'S2'};
 for(const h of [1,2,3,4])for(const [d,c] of [['up','▲'],['right','▶'],['down','▼'],['left','◀']])AXLBL['hat'+h+'_'+d]='H'+h+c;   // POV hats
@@ -1156,6 +1157,12 @@ function parseLayout(xml){
   const products={};doc.querySelectorAll('options[type="joystick"]').forEach(o=>{const i=+o.getAttribute('instance'),p=(o.getAttribute('Product')||'').replace(/\{[^}]*\}/g,'').trim();if(i&&p)products[i]=p});
   return {profile:doc.querySelector('ActionMaps').getAttribute('profileName')||'',binds:dedup,axes,products,kbd}}
 
+// the number an [M] line with no number of its own sends: the VIRPIL profile's shifted number for the button, else the button's number + the device's step, else the control's spare number
+function shiftedNums(dev,s,base){const D=(data.devices||[]).find(x=>x.code===dev)||{},so=D.shiftOff;
+  if(!D.modKey&&!isAxis(s)&&base&&base.length){
+    const vm=D.vpc&&base.length===1?Object.entries(D.vpc.map).find(([L,[P,S]])=>P===base[0]&&S===1):null;if(vm)return [+vm[0]];
+    if(so&&base.every(n=>typeof n==='number'))return base.map(n=>n+so)}
+  const mf=mFree(s);return mf?[mf]:null}
 // map lines with their effective number: unnumbered lines inherit from the line above
 // ([M] lines inherit only from an earlier [M]-numbered line)
 function mapEntries(dev,opts){const out=[];const mk=devModKey(dev);
@@ -1169,9 +1176,7 @@ function mapEntries(dev,opts){const out=[];const mk=devModKey(dev);
       let eff;
       if(mk){if(nums.length&&!isM)base=nums;eff=nums.length?nums:base;if(isM&&eff)eff=eff.map(n=>typeof n==='number'?mk+'+button'+n:n)}
       else{if(nums.length){if(isM)mbase=nums;else{base=nums;if(!mbase)mbase=null}}
-        if(isM&&!nums.length&&!mbase){const D=(data.devices||[]).find(x=>x.code===dev)||{},so=D.shiftOff;
-          const vm=D.vpc&&base&&base.length===1?Object.entries(D.vpc.map).find(([L,[P,S]])=>P===base[0]&&S===1):null;   // the profile: this button's shifted number
-          if(vm)mbase=[+vm[0]];else if(so&&base&&base.every(n=>typeof n==='number'))mbase=base.map(n=>n+so);else{const mf=mFree(s);if(mf)mbase=[mf]}}   // VPC Shift: the button's number + its step
+        if(isM&&!nums.length&&!mbase)mbase=shiftedNums(dev,s,base);
         eff=nums.length?nums:(isM?mbase:base)}
       if(!eff&&(l.act||'').trim()&&!isNoGame(l)&&opts&&opts.loose){const e={n:null,page:pg,id:s.id,i,act:l.act.trim(),mod:l.mod||'',explicit:false,axis:isAxis(s)};out.push(e);prev.push(e)}
       if(eff)for(const n of eff){const e={n,page:pg,id:s.id,i,act:isNoGame(l)?'':(l.act||'').trim(),nogame:isNoGame(l),mod:l.mod||'',explicit:!!nums.length,range:eff.length>1,gid:l.gid};out.push(e);prev.push(e)}})}
@@ -2211,9 +2216,9 @@ function parseVpcProfile(txt){const doc=new DOMParser().parseFromString(txt,'app
   // the shift button: Shift mode 1 switched on, on this button
   const shiftBtn=val('typ_mode_1')==='ON'?parseInt(val('btn_mode_1'),10)||0:0;
   return {name:val('dev_name'),side:/right/i.test(val('dev_side'))?'R':/left/i.test(val('dev_side'))?'L':'',pid:val('dev_pid'),grip:val('pfl_grip'),panel:val('pfl_panel'),shiftBtn,map}}
-// which of your devices a profile is for: its name (and hand) against the device files
+// which of your devices a profile is for: its name, grip and panel (and hand) against the device files
 function vpcDevFor(P,devs){let best=null,bs=0;for(const d of devs){if(d.type!=='file')continue;const b=BLOCKS[d.file];if(!b)continue;if(P.side&&b.side&&P.side!==b.side)continue;
-  const w=new Set(nameWords([b.title,b.maker,...(b.gnames||[])].join(' ')));let sc=0;for(const x of nameWords(P.name+' '+(P.panel||'')))if(w.has(x)&&!['vpc','virpil','l','r'].includes(x))sc++;if(P.side&&b.side===P.side)sc+=.5;
+  const w=new Set(nameWords([b.title,b.maker,...(b.gnames||[])].join(' ')));let sc=0;for(const x of new Set(nameWords([P.name,P.grip,P.panel].join(' '))))if(w.has(x)&&!['vpc','virpil','l','r'].includes(x))sc++;if(P.side&&b.side===P.side)sc+=.5;
   if(sc>bs){bs=sc;best=d}}return bs>=1?best:null}
 // keep a profile on the device, and make its shift button the device's modifier button
 function applyVpcProfile(d,P,file){needRebuild();d.vpc={file:file||'',name:P.name,shiftBtn:P.shiftBtn,map:P.map};delete d.modKey;delete d.shiftOff;delete d.shiftSet;
