@@ -175,7 +175,7 @@ body.shpick #map{cursor:crosshair}body.shpick .slot.shpt{outline:none}body.shpic
 </head>
 <body>
 <header>
-  <h1 title="JoyVerse v0.9.68 alpha – built 24 Dec 2326"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.68 <span class="stage">alpha</span></small></h1>
+  <h1 title="JoyVerse v0.9.71 alpha – built 25 Dec 2217"><b>Joy</b>Verse <small class="bstamp" style="font-size:11px;font-weight:500;color:var(--dim);letter-spacing:0">v0.9.71 <span class="stage">alpha</span></small></h1>
   <div class="tabs" id="pagetabs"></div><button id="padd2" class="ico" title="Add a page">+</button>
   <span class="chip bad" id="dups" hidden></span><span class="chip warn" id="issues" hidden></span><button class="chip warn" id="offctl" hidden></button><span class="chip good" id="allok" hidden>✓ All good</span><button class="chip warn" id="rebuildchip" hidden title="You changed how the game file reads (modifier, shift step, VIRPIL profile or device). Rebuild the map from your game file to bring it in.">↻ Rebuild map</button>
   <span class="sp"></span>
@@ -693,7 +693,11 @@ function autoAlts(g,dd){dd=dd||data;g=g||dd.game;const out=[];if(!g||!g.map)retu
   for(const d of dd.devices||[]){const b=BLOCKS[BLOCK_OF(d)];if(!b||!b.alts)continue;const js=Object.keys(g.map).filter(j=>g.map[j]===d.code).map(Number);if(!js.length)continue;
     const used=new Set([...(g.axes||[]).filter(a=>js.includes(a.js)).map(a=>String(a.input).toLowerCase().replace(/^.*\+/,'')),
       ...(g.binds||[]).filter(a=>js.includes(a.js)&&typeof a.btn==='number').map(a=>String(a.btn))]);
-    for(const [base,A] of Object.entries(b.alts)){const nm=t=>t==='both'?A.tags.map(x=>ALTNAME[x].toLowerCase()).join(' and '):ALTNAME[t]||t;
+    const tb=thumbBase(d),tn=Object.values(d.thumb||{}).map(String);
+    for(const [base,A0] of Object.entries(b.alts)){if(base===tb&&(d.thumbPick||d.thumbAsk))continue;   // you said which, or you're being asked
+      // the thumbstick's own numbers count for it alone (31 is also the slider button's factory number)
+      const A=!tn.length?A0:{...A0,ctl:Object.fromEntries(A0.tags.map(t=>[t,base===tb&&t==='buttons'?[...(A0.ctl[t]||[]),...tn]:(A0.ctl[t]||[]).filter(c=>base===tb||!tn.includes(String(c)))]))};
+      const nm=t=>t==='both'?A.tags.map(x=>ALTNAME[x].toLowerCase()).join(' and '):ALTNAME[t]||t;
       const shared=A.tags.length>1?(A.ctl[A.tags[0]]||[]).filter(c=>A.tags.every(t=>(A.ctl[t]||[]).includes(c))):[];   // e.g. the stick's push: on both, tells nothing
       const usedT=A.tags.filter(t=>(A.ctl[t]||[]).some(c=>!shared.includes(c)&&used.has(c)));   // bindings for both: show both
       const pick=usedT.length>1?'both':usedT[0];
@@ -701,6 +705,7 @@ function autoAlts(g,dd){dd=dd||data;g=g||dd.game;const out=[];if(!g||!g.map)retu
   return out}
 function devLabels(d){const b=BLOCKS[BLOCK_OF(d)];if(!b)return [];const prime=d.type==='alpha-prime';
   return clone(b.labels).filter(s=>altShown(d,s.alt)).map(s=>{const o={...s,id:safeId(d.code)+'-'+s.id,dev:d.code};delete o.origin;
+  const td=thumbDir(d,s),tn=td&&d.thumb[td];if(td){o.ctl=tn?[tn]:[];o.lines=o.lines.map((l,i)=>i?l:{...l,num:tn?'('+tn+')':''})}
   o.lines=o.lines.map(l=>({...l,act:'',mod:'',short:'',cat:'unbound',num:prime?String(l.num||'').replace(/\((\d+)\)/g,(m,n)=>'('+(A2P[n]||n)+')'):l.num}));
   if(prime&&Array.isArray(o.ctl))o.ctl=o.ctl.map(n=>typeof n==='number'?(A2P[n]||n):n);return o})}
 function devGroups(d,dd){dd=dd||data;const b=BLOCKS[BLOCK_OF(d)];if(!b||!b.groups)return [];const P=safeId(d.code)+'-';const have=new Set((dd['L:'+d.code]||[]).map(s=>s.id));
@@ -1664,12 +1669,14 @@ const TSTEPS=[
    <div class="tbox"><b>Your Joystick Gremlin or Gobloon profile</b> <span class="tdim">– only if you use vJoy${vj?' (your joysticks show as vJoy, so this helps)':''}. It tells the mapper which device feeds each vJoy.</span>
      <div style="margin-top:6px"><button id="t_gl1">${G?'Load a different profile':'Load Gremlin / Gobloon profile (.xml)'}</button> ${G?ok(G.list.length+' devices read'):''}</div></div>
    <div class="tbox"><b>Your VIRPIL profiles</b> <span class="tdim">– only for VIRPIL devices with a shift or renumbered buttons. In VPC Configurator, save the profile of each device. They say which number each button sends, shifted or not, and which is your shift button.</span>
-     <div style="margin-top:6px"><button id="t_vpc">${(TOUR.vpc||[]).length?'Add more':'Load VIRPIL profiles (.xml)'}</button> ${(TOUR.vpc||[]).length?ok(TOUR.vpc.map(p=>esc(p.name+(p.side?' '+p.side:''))).join(', ')):''}</div></div>
+     <div style="margin-top:6px"><button id="t_vpc">${(TOUR.vpc||[]).length?'Add more':'Load VIRPIL profiles (.xml)'}</button> ${(TOUR.vpc||[]).length?ok(TOUR.vpc.map(p=>esc(p.name+(p.side?' '+p.side:''))).join(', ')):''}</div>
+     ${(TOUR.vpc||[]).map((p,i)=>p.thumb?`<div style="margin-top:6px">How do you use the thumbstick on ${esc(p.name+(p.side?' '+p.side:''))}? <select data-tthumb="${i}"><option value="">Choose…</option>${[['buttons','4-way hat'],['axis','Axis'],['both','Both']].map(([v,n])=>`<option value="${v}"${p.pick===v?' selected':''}>${n}</option>`).join('')}</select></div>`:'').join('')}</div>
    <div class="tbox"><b>Already have a mapper map file?</b> <span class="tdim">– only if you've used the mapper before (saved with <i>Map file → Save map file</i>). Opening it brings back your devices, pages and bindings, and you're done.</span>
      <div style="margin-top:6px"><button id="t_have">Open map file…</button></div></div>
    <p class="tdim">None of these? Press <b>Next</b> and pick your devices by hand.</p>`},
    wire:()=>{$('#t_have').onclick=()=>{endTour();$('#imp').click()};
      $('#t_xml1').onclick=()=>{TOUR.waitXml=data.game?data.game.loadedAt:0;$('#xmlfile').click();const iv=setInterval(()=>{if(!TOUR){clearInterval(iv);return}if(data.game&&data.game.loadedAt!==TOUR.waitXml){clearInterval(iv);select(null);TOUR.jsDev=null;TOUR.jsAns=null;TOUR.picks=null;tourShow()}},400)};
+     document.querySelectorAll('[data-tthumb]').forEach(x=>x.onchange=()=>{TOUR.vpc[+x.dataset.tthumb].pick=x.value});
      $('#t_vpc').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.xml,.XML';f.multiple=true;f.onchange=async()=>{TOUR.vpc=TOUR.vpc||[];let bad=0;
        for(const x of f.files){try{const P=parseVpcProfile(await x.text());P.file=x.name;TOUR.vpc.push(P)}catch(e){bad++}}tourShow();if(bad)toast(bad+' file'+(bad>1?'s weren’t':' wasn’t')+' a VPC Configurator profile')};f.click()};
      $('#t_gl1').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='.xml';f.onchange=async()=>{try{TOUR.gremlin=parseGremlin(await f.files[0].text());TOUR.jsDev=null;TOUR.jsAns=null;TOUR.picks=null;tourShow();toast('Read '+TOUR.gremlin.list.length+' devices from '+(TOUR.gremlin.app||'Gremlin'))}catch(e){toast('That doesn’t look like a Joystick Gremlin or Gobloon profile')}};f.click()}},
@@ -2220,15 +2227,42 @@ function parseVpcProfile(txt){const doc=new DOMParser().parseFromString(txt,'app
   const val=n=>{const e=doc.querySelector(n);return e?e.getAttribute('Data')||'':''};const map={};
   doc.querySelectorAll('BUTTONS_TABLE > ROW').forEach(r=>{const L=(r.getAttribute('COL0')||'').match(/Button\s+(\d+)/),P=parseInt(r.getAttribute('COL1'),10),S=(r.getAttribute('COL3')||'').match(/SHFT(\d)/);
     if(L&&P>0)map[+L[1]]=[P,S?+S[1]:0]});
+  // the thumbstick (rX / rY) can send buttons too: Axis to Button gives each end of the axis a button.
+  // AB1-3 are the 0 / 50 / 100% buttons, AB4-8 the five ranges from 0-20% to 81-100%
+  const ends=ax=>{for(const r of doc.querySelectorAll('AXES_TABLE > ROW')){if((r.getAttribute('COL1')||'').toLowerCase()!==ax)continue;
+      const ab=(r.getAttribute('COL38')||'').split(';').map((v,i)=>r.getAttribute('COL'+(39+i))==='True'?parseInt(v,10)||0:0);return [ab[0]||ab[3]||0,ab[2]||ab[7]||0]}return [0,0]};
+  const sent=(p,l)=>{const e=p&&Object.entries(map).find(([,v])=>v[0]===p&&v[1]===l);return e?+e[0]:0};
+  const [L0,R0]=ends('rx'),[U0,D0]=ends('ry'),phys={up:U0,right:R0,down:D0,left:L0};let thumb=null;const own=[];
+  for(const [k,p] of Object.entries(phys)){const n=sent(p,0),m=sent(p,1);if(n){(thumb=thumb||{})[k]=n;own.push([n,[n,0]]);if(m)own.push([m,[n,1]])}}
+  for(const [n,v] of own)map[n]=v;   // these have no printed number on the grip: they go by the number they send
   // the shift button: Shift mode 1 switched on, on this button
   const shiftBtn=val('typ_mode_1')==='ON'?parseInt(val('btn_mode_1'),10)||0:0;
-  return {name:val('dev_name'),side:/right/i.test(val('dev_side'))?'R':/left/i.test(val('dev_side'))?'L':'',pid:val('dev_pid'),grip:val('pfl_grip'),panel:val('pfl_panel'),shiftBtn,map}}
+  return {name:val('dev_name'),side:/right/i.test(val('dev_side'))?'R':/left/i.test(val('dev_side'))?'L':'',pid:val('dev_pid'),grip:val('pfl_grip'),panel:val('pfl_panel'),shiftBtn,map,thumb}}
 // which of your devices a profile is for: its name, grip and panel (and hand) against the device files
 function vpcDevFor(P,devs){let best=null,bs=0;for(const d of devs){if(d.type!=='file')continue;const b=BLOCKS[d.file];if(!b)continue;if(P.side&&b.side&&P.side!==b.side)continue;
   const w=new Set(nameWords([b.title,b.maker,...(b.gnames||[])].join(' ')));let sc=0;for(const x of new Set(nameWords([P.name,P.grip,P.panel].join(' '))))if(w.has(x)&&!['vpc','virpil','l','r'].includes(x))sc++;if(P.side&&b.side===P.side)sc+=.5;
   if(sc>bs){bs=sc;best=d}}return bs>=1?best:null}
+// ---------- thumbstick: axis or 4-way hat ----------
+const THDIR=[['up','▲ Up'],['right','▶ Right'],['down','▼ Down'],['left','◀ Left']];
+// the device file's thumbstick, when it can be either: the control with rX/rY that also comes as buttons
+function thumbBase(d){const b=BLOCKS[BLOCK_OF(d)];const e=b&&b.alts&&Object.entries(b.alts).find(([,A])=>A.tags.includes('axis')&&A.tags.includes('buttons')&&['rotx','roty'].every(x=>(A.ctl.axis||[]).includes(x)));return e?e[0]:''}
+const thumbDir=(d,s)=>{const tb=d.thumb&&thumbBase(d);const m=tb&&s.alt===tb+'|buttons'&&String(s.id).match(/-(up|right|down|left)$/);return m?m[1]:''};
+function setThumb(d,pick){const tb=thumbBase(d);if(!tb)return;d.thumbPick=pick;delete d.thumbAsk;if(!setAlt(d,tb,pick)&&d.type==='file'&&data['L:'+d.code])fileRelayout(d);
+  // the push is the same button either way: what's on it moves along
+  const L=data['L:'+d.code]||[],push=L.filter(s=>/-push$/.test(s.id)&&String(s.alt||'').startsWith(tb+'|')),to=push.find(s=>altShown(d,s.alt)),old=push.find(s=>s.custom&&!altShown(d,s.alt));
+  if(to&&old&&!to.lines.some(l=>(l.act||'').trim())){to.lines=old.lines;if(old.sub)to.sub=old.sub;delete to.custom;data['L:'+d.code]=L.filter(s=>s!==old)}}
+// what a profile says about the thumbstick: its button numbers, and a question when it sends both
+function thumbFromProfile(d,P){if(!thumbBase(d))return;const set=t=>Object.values(t||{}).sort((a,b)=>a-b).join();
+  if(P.thumb){if(set(d.thumb)!==set(P.thumb))d.thumb={...P.thumb};if(P.pick)setThumb(d,P.pick);else if(d.thumbPick)setThumb(d,d.thumbPick);else d.thumbAsk=1}
+  else{delete d.thumbAsk;if(d.thumb){delete d.thumb;if(data['L:'+d.code])fileRelayout(d)}}}
+function thumbHtml(d,k){const tb=thumbBase(d);if(!tb)return '';const p=altPick(d,tb),t=d.thumb||{};
+  if(d.thumbAsk)return `<div class="step" style="grid-column:1/-1;border-color:#e5a02a"><b>How do you use the thumbstick?</b><div class="hint">Your VIRPIL profile sends it as an axis and as buttons ${Object.values(t).sort((a,b)=>a-b).join(', ')}.</div>
+    <div class="row"><button data-dthp="${k}|buttons" class="pri">4-way hat</button><button data-dthp="${k}|axis">Axis</button><button data-dthp="${k}|both">Both</button></div></div>`;
+  if(p==='axis')return '';
+  return `<div style="grid-column:1/-1"><div class="hint">Thumbstick button numbers${d.vpc&&!d.thumb?' – this VIRPIL profile has no buttons on the thumbstick. In VPC Configurator, set Axis to Button on rX and rY, then load the profile again':'. If a direction is the wrong way round, swap its numbers'}.</div>
+    <div class="row">${THDIR.map(([x,n])=>`<label style="flex:1">${n}<input data-dthn="${k}|${x}" type="number" min="1" max="128" value="${t[x]||''}" style="width:100%"></label>`).join('')}</div></div>`}
 // keep a profile on the device, and make its shift button the device's modifier button
-function applyVpcProfile(d,P,file){needRebuild();d.vpc={file:file||'',name:P.name,shiftBtn:P.shiftBtn,map:P.map};delete d.modKey;delete d.shiftOff;delete d.shiftSet;
+function applyVpcProfile(d,P,file){needRebuild();d.vpc={file:file||'',name:P.name,shiftBtn:P.shiftBtn,map:P.map};delete d.modKey;delete d.shiftOff;delete d.shiftSet;thumbFromProfile(d,P);
   if(P.shiftBtn){for(const pg of allPages()){const s=data[pg].find(x=>deviceOf(x)===d.code&&!isAxis(x)&&(Array.isArray(x.ctl)&&x.ctl.includes(P.shiftBtn)));if(s){setModButton('vpcshift',pg+'|'+s.id);break}}}}
 // a game number on a device with a profile: [physical button, shift layer]
 const vpcOf=(code,n)=>{const d=(data.devices||[]).find(x=>x.code===code);if(!d||typeof n!=='number')return null;
@@ -2568,7 +2602,8 @@ function devicesSide(){const side=$('#side');const g=data.game;
   ${data.devices.map((d,k)=>{const n=devCount(d.code);return `<div class="step dev"><div class="row" style="gap:6px;align-items:center"><input data-dname="${k}" value="${esc(d.name)}" style="flex:1;font-weight:600">${BLOCKS[BLOCK_OF(d)]&&BLOCKS[BLOCK_OF(d)].groups?`<button data-dlay="${k}" title="Put this device's icons and labels back where they started (keeps your actions)">Reset layout</button>`:''}<button data-drem="${k}" title="${n?'Clear its actions first':'Remove this device'}"${n?' disabled':''}>Remove</button></div>
     <div class="dgrid"><label>Device<select data-dtype="${k}">${typeOpts(d.type,d)}</select></label>${SIDED(d.type)&&d.type!=='file'?`<label>Hand<select data-dside="${k}"><option value="L"${d.side==='L'?' selected':''}>Left</option><option value="R"${d.side==='R'?' selected':''}>Right</option></select></label>`:''}
     <label>Star Citizen joystick<select data-djs="${esc(d.code)}">${jsOpts(d.code)}</select></label><label>Heading on the sheet<input data-dhead="${k}" value="${esc(d.head||'')}" placeholder="${esc(devHeading({...d,head:''}))}"></label>
-    ${Object.entries((BLOCKS[BLOCK_OF(d)]||{}).alts||{}).map(([base,A])=>`<label title="How it's set up on the stick. The game file picks this for you: hat bindings mean the POV hat, axis bindings the axis, its button numbers the buttons">${esc(A.title)}<select data-dalt="${k}|${esc(base)}">${[...A.tags,'both'].map(t=>`<option value="${t}"${altPick(d,base)===t?' selected':''}>${ALTNAME[t]||t}</option>`).join('')}</select></label>`).join('')}
+    ${Object.entries((BLOCKS[BLOCK_OF(d)]||{}).alts||{}).map(([base,A])=>`<label title="How it's set up on the stick. The game file picks this for you: hat bindings mean the POV hat, axis bindings the axis, its button numbers the buttons">${esc(A.title)}<select data-dalt="${k}|${esc(base)}">${[...A.tags,'both'].map(t=>`<option value="${t}"${altPick(d,base)===t?' selected':''}>${t==='buttons'&&base===thumbBase(d)?'4-way hat':ALTNAME[t]||t}</option>`).join('')}</select></label>`).join('')}
+    ${thumbHtml(d,k)}
     <label style="flex-basis:100%">Modifier<select data-dmod="${k}">${MODSEL(d.modKey||'')}</select></label>
     ${d.type==='file'&&/virpil/i.test((BLOCKS[d.file]||{}).maker||'')?`<div style="flex-basis:100%" class="hint">VIRPIL profile: ${d.vpc?`<b>${esc(d.vpc.file||d.vpc.name)}</b>${d.vpc.shiftBtn?' · shift button '+d.vpc.shiftBtn:''} <a href="#" data-dvpcx="${k}">remove</a>`:'none'} <button data-dvpc="${k}">${d.vpc?'Load another…':'Load…'}</button><br><span class="tdim">From VPC Configurator (save profile). It says which number each button sends, shifted or not.</span></div>`:''}
     ${d.modKey||d.vpc?'':`<label style="flex-basis:100%" title="Only if every shifted button on this device is its own number plus the same step (e.g. +30). Leave it empty otherwise – Game check lists the shifted numbers for you to place.">Shifted buttons are the number +<input data-dshift="${k}" type="number" min="0" max="200" value="${d.shiftOff||''}" placeholder="none" style="width:70px"></label>`}</div>
@@ -2588,7 +2623,11 @@ function devicesSide(){const side=$('#side');const g=data.game;
   side.querySelectorAll('[data-dvpc]').forEach(b=>b.onclick=()=>{const d=data.devices[+b.dataset.dvpc];const f=document.createElement('input');f.type='file';f.accept='.xml,.XML';
     f.onchange=async()=>{try{const P=parseVpcProfile(await f.files[0].text());applyVpcProfile(d,P,f.files[0].name);save();renderAll();devicesSide();
       toast(`${d.name}: ${Object.keys(P.map).length} button numbers from ${P.name||'the profile'}${P.shiftBtn?', shift button '+P.shiftBtn:''}. Game check → Rebuild puts shifted actions on their buttons.`)}catch(e){toast('That doesn’t look like a VPC Configurator profile')}};f.click()});
-  side.querySelectorAll('[data-dalt]').forEach(i=>i.onchange=()=>{const [k,base]=i.dataset.dalt.split('|');const d=data.devices[+k];if(setAlt(d,base,i.value)){if(data.game)needRebuild();redo()}});
+  side.querySelectorAll('[data-dalt]').forEach(i=>i.onchange=()=>{const [k,base]=i.dataset.dalt.split('|');const d=data.devices[+k];if(base===thumbBase(d)){setThumb(d,i.value);if(data.game)needRebuild();redo()}else if(setAlt(d,base,i.value)){if(data.game)needRebuild();redo()}});
+  side.querySelectorAll('[data-dthp]').forEach(b=>b.onclick=()=>{const [k,p]=b.dataset.dthp.split('|');setThumb(data.devices[+k],p);if(data.game)needRebuild();redo()});
+  side.querySelectorAll('[data-dthn]').forEach(i=>i.onchange=()=>{const [k,x]=i.dataset.dthn.split('|');const d=data.devices[+k],t=d.thumb={...(d.thumb||{})},v=parseInt(i.value,10),was=t[x];
+    if(v>0&&v<=128){const o=Object.keys(t).find(y=>y!==x&&t[y]===v);if(o){if(was)t[o]=was;else delete t[o]}t[x]=v}else delete t[x];   // a number already on another direction: the two swap
+    if(data['L:'+d.code])fileRelayout(d);if(data.game)needRebuild();redo()});
   side.querySelectorAll('[data-dvpcx]').forEach(a=>a.onclick=e=>{e.preventDefault();const d=data.devices[+a.dataset.dvpcx];delete d.vpc;needRebuild();save();renderAll();devicesSide()});
   side.querySelectorAll('[data-dshift]').forEach(i=>i.onchange=()=>{const d=data.devices[+i.dataset.dshift];const v=parseInt(i.value,10);
     if(v>0){d.shiftOff=v;d.shiftSet=1}else{delete d.shiftOff;delete d.shiftSet}needRebuild();save();renderAll();toast(v>0?`Shifted buttons on ${d.name}: number +${v}. Game check → Rebuild uses it.`:`Shift step cleared on ${d.name}`)});
@@ -2637,7 +2676,7 @@ function renderSide(){markPanelTabs();
   if(!s){side.innerHTML=`<h2>Edit assignments</h2><button id="tourbtn" style="margin:4px 0 10px">▶ Getting-started walkthrough</button><div class="empty">Click any label on the map to change what that button does. Changes save automatically in this browser.<br><br>
   Your edits save automatically on this PC, in this browser. To keep a copy or move it to another PC or browser, use <b>Map file → Save map file</b> here and <b>Open map file</b> there. <b>Map file → Save map file</b> keeps a copy as a .json file; <b>Map file → Export page as PNG</b> gives you a full-size sheet to print or put next to your rig.<br><br>
   <b>Game check</b> compares your map with a keybinding export from Star Citizen.<br><br>Click a colour or mode in the legend at the bottom of the map to show only those actions (click more to add them, <b>Show all</b> to clear). Click the legend’s heading (or <b>Legend</b>) to rename categories, change colours or add new ones.<br><br>Tick <b>Show free slots</b> to outline button numbers that have nothing bound yet. <b>+ Label</b> lets you place an extra label anywhere.<br><br>
-  <b>Moving things:</b> drag an icon to move that control with its labels, a heading or label to move just that (a push line stays where it is – drag its dots), <kbd>Alt</kbd>+drag an icon for just the icon. Click an icon to show its group’s red <b>Move group</b> tab and line dots. <kbd>Alt</kbd>+drag a picture to move just that picture of a device with its controls. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.<br><br>Button numbers are checked per device. If two controls on the same stick or panel share a number, they turn red, and the ⚠ button at the top steps through each one.<br><br><b>View mode</b> (or press <kbd>V</kbd>) hides everything except the map. Pick <b>Left</b>, <b>Right</b>, <b>Panel #2</b> or <b>Panel #1</b> in its floating bar to show just that device (keys <kbd>1</kbd>–<kbd>6</kbd>, or ← → to step through), <kbd>Esc</kbd> to come back. Its <b>Find action</b> box (<kbd>Ctrl</kbd>+<kbd>F</kbd>) and the legend filter work there too.<br><br>Shortcuts: <kbd>Esc</kbd> close · <kbd>Ctrl</kbd>+scroll to zoom</div><div class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">JoyVerse v0.9.68 alpha · © 2026 matmann · All rights reserved – free for personal use.<br>A fan project, not affiliated with Cloud Imperium Games, VIRPIL or VKB. Star Citizen is a trademark of Cloud Imperium Rights LLC; device names, pictures and logos belong to their owners.</div>`;return}
+  <b>Moving things:</b> drag an icon to move that control with its labels, a heading or label to move just that (a push line stays where it is – drag its dots), <kbd>Alt</kbd>+drag an icon for just the icon. Click an icon to show its group’s red <b>Move group</b> tab and line dots. <kbd>Alt</kbd>+drag a picture to move just that picture of a device with its controls. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.<br><br>Button numbers are checked per device. If two controls on the same stick or panel share a number, they turn red, and the ⚠ button at the top steps through each one.<br><br><b>View mode</b> (or press <kbd>V</kbd>) hides everything except the map. Pick <b>Left</b>, <b>Right</b>, <b>Panel #2</b> or <b>Panel #1</b> in its floating bar to show just that device (keys <kbd>1</kbd>–<kbd>6</kbd>, or ← → to step through), <kbd>Esc</kbd> to come back. Its <b>Find action</b> box (<kbd>Ctrl</kbd>+<kbd>F</kbd>) and the legend filter work there too.<br><br>Shortcuts: <kbd>Esc</kbd> close · <kbd>Ctrl</kbd>+scroll to zoom</div><div class="hint" style="margin-top:14px;border-top:1px solid var(--line);padding-top:8px">JoyVerse v0.9.71 alpha · © 2026 matmann · All rights reserved – free for personal use.<br>A fan project, not affiliated with Cloud Imperium Games, VIRPIL or VKB. Star Citizen is a trademark of Cloud Imperium Rights LLC; device names, pictures and logos belong to their owners.</div>`;return}
   side.innerHTML=`<div class="phead"><h2>Button assignment</h2><button class="ico ptour" data-tour="label" title="Show me around this panel">?</button></div><input id="lname" class="lname" value="${esc(labelName(s))}" title="Click to rename this label"><div class="ldev"><span>Device</span><select id="ldev">${Object.entries(DEVNAME).map(([c,n])=>`<option value="${esc(c)}"${c===deviceOf(s)?' selected':''}>${esc(n)}</option>`).join('')}</select></div><input id="lsub" class="lsub" value="${esc(s.sub??(s.custom?'Custom label':cleanGroup(s.group)))}" title="Click to edit this sub-heading (only shown here)">${grpOf(s.id)&&(grpOf(s.id).g.mode!=='psd'||(grpOf(s.id).g.heads||[]).length)?`<label class="ldev"><span>Control name</span><input id="lgname" value="${esc(grpOf(s.id).g.mode==='psd'?grpOf(s.id).g.heads[0].t:grpOf(s.id).g.name)}" title="The heading printed on the sheet next to this control"></label>`:''}
   <div class="row lbl" id="lhdr"><span style="width:62px">${isAxis(s)?'Axis':'Button #'}</span><span style="width:74px">Modifier</span><span>Action</span></div>
   ${s.lines.map((l,i)=>`<div class="line">
